@@ -21,7 +21,8 @@ export function writePage(M, size) {
   const copy = (label, text, limit) => `<div class="cp"><div class="cp-h"><b>${esc(label)}</b>
     <span class="cnt" data-limit="${limit || ''}">${[...text].length}${limit ? ' / ' + limit : ''}</span>
     <button class="b sm" type="button" data-copy>Копировать</button></div><div class="cp-t">${esc(text)}</div></div>`;
-  const all = (files) => `<button class="b g" type="button" data-all='${JSON.stringify(files.map(f))}'>Скачать все (${files.length})</button>`;
+  // «Скачать все» качает С ПОСЛЕДНЕГО файла к первому (правило Adrian 30.11.2026): в «Загрузках» новые сверху — слайды встают по порядку 1, 2, 3…
+  const all = (files) => `<button class="b g" type="button" data-all='${JSON.stringify(files.map(f).reverse())}' title="Скачивает с последнего файла — в «Загрузках» встанут по порядку">Скачать все (${files.length})</button>`;
   const card = (o, extra = '', hl = false) => `<figure class="it${hl ? ' hl' : ''}"><a href="${f(o.file)}" target="_blank" rel="noopener" class="pv"><img src="${f(o.file)}" alt="${esc(o.label || '')}" loading="lazy" style="aspect-ratio:${o.w}/${o.h}"></a>
     <figcaption><span>${esc(o.label || '')}</span>${meta(o)}${extra}${dl(o.file)}</figcaption></figure>`;
   const link = (p) => K.SITE + p;
@@ -186,7 +187,7 @@ ${sec('stories', '05', 'Истории', 'Кнопка «Создать исто
 
 ${sec('posts', '06', 'Публикации', '«Пишите о новостях и акциях»: текст (заголовок — первой строкой) и до 4 фото. Публикуйте по одной в неделю — свежие новости Яндекс показывает в карточке выше.',
   K.POSTS.map(p => { const m = M.posts.find(x => x.id === p.id); const text = p.head + '\n\n' + p.text + '\n\n' + link(p.link); return `<div class="post">
-    <div class="imgs">${m.files.map((file, i) => card({ file, w: 1600, h: 1200, label: 'Фото ' + (i + 1) })).join('')}</div>
+    <div class="imgs">${m.files.length > 1 ? `<div class="bar">${all(m.files)}</div>` : ''}${m.files.map((file, i) => card({ file, w: 1600, h: 1200, label: 'Фото ' + (i + 1) })).join('')}</div>
     <div>${copy('Текст публикации', text)}</div></div>`; }).join(''))}
 
 ${sec('promos', '07', 'Акции', '«Добавить акцию»: даты, анонс до 70 знаков, описание до 200, ссылка и фото (Яндекс просит от 900×480 — здесь 1800×960).',
@@ -221,9 +222,9 @@ ${sec('review', '09', 'Отзывы: ссылка и QR-код', 'Ссылка �
     var b=e.target.closest('[data-copy]');if(b){put(b.closest('.cp').querySelector('.cp-t').textContent,b);return}
     b=e.target.closest('[data-copy-v]');if(b){put(b.getAttribute('data-copy-v'),b);return}
     b=e.target.closest('[data-all]');if(b){
-      // по одному с паузой: браузер спросит «разрешить скачивание нескольких файлов» — ответить «Разрешить»
+      // по одному с паузой > 1 с (у файлов разное время): браузер спросит «разрешить скачивание нескольких файлов» — ответить «Разрешить»
       var list=JSON.parse(b.getAttribute('data-all')),i=0;
-      (function next(){if(i>=list.length)return;var a=document.createElement('a');a.href=list[i];a.download='';document.body.appendChild(a);a.click();a.remove();i++;setTimeout(next,350)})();
+      (function next(){if(i>=list.length)return;var a=document.createElement('a');a.href=list[i];a.download='';document.body.appendChild(a);a.click();a.remove();i++;setTimeout(next,1100)})();
       say('Скачиваю '+list.length+' файлов');
     }
   });

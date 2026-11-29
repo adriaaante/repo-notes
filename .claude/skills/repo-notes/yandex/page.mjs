@@ -137,6 +137,8 @@ footer{padding:70px 0 60px;color:var(--dim);font-size:13px}
 </style>
 </head>
 <body>
+<div id="fileNote" hidden style="background:#3a2a05;color:#ffd27a;padding:10px 16px;font-size:14px;text-align:center">Страница открыта из архива — кнопки «Скачать» здесь не сработают (так устроен браузер). Файлы уже лежат рядом, в папке <b>files</b>; со всеми кнопками — откройте страницу по ссылке.</div>
+<script>if(location.protocol==='file:')document.getElementById('fileNote').hidden=false</script>
 <header class="top"><div class="wrap">
   <a class="logo" href="../../" aria-label="FutureFlow">${LOGO}</a>
   <nav class="chips">
@@ -223,8 +225,12 @@ ${sec('review', '09', 'Отзывы: ссылка и QR-код', 'Ссылка �
     b=e.target.closest('[data-copy-v]');if(b){put(b.getAttribute('data-copy-v'),b);return}
     b=e.target.closest('[data-all]');if(b){
       // по одному с паузой > 1 с (у файлов разное время): браузер спросит «разрешить скачивание нескольких файлов» — ответить «Разрешить»
+      // строго по очереди: файл целиком скачивается в память, сохраняется, пауза 1,1 с — только потом следующий
+      // (обычные ссылки по сети докачиваются с разной скоростью, и порядок в «Загрузках» путается — проверено 30.11.2026)
       var list=JSON.parse(b.getAttribute('data-all')),i=0;
-      (function next(){if(i>=list.length)return;var a=document.createElement('a');a.href=list[i];a.download='';document.body.appendChild(a);a.click();a.remove();i++;setTimeout(next,1100)})();
+      function save(u,blob){var a=document.createElement('a');a.href=blob?URL.createObjectURL(blob):u;a.download=u.split('/').pop();document.body.appendChild(a);a.click();a.remove()}
+      (function next(){if(i>=list.length)return;var u=list[i++];
+        (window.fetch?fetch(u).then(function(r){return r.blob()}).then(function(x){save(u,x)},function(){save(u)}):Promise.resolve(save(u))).then(function(){setTimeout(next,1100)})})();
       say('Скачиваю '+list.length+' файлов');
     }
   });

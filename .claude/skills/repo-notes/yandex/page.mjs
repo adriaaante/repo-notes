@@ -23,7 +23,7 @@ export function writePage(M, size) {
     <button class="b sm" type="button" data-copy>Копировать</button></div><div class="cp-t">${esc(text)}</div></div>`;
   // «Скачать все» качает С ПОСЛЕДНЕГО файла к первому (правило Adrian 30.11.2026): в «Загрузках» новые сверху — слайды встают по порядку 1, 2, 3…
   const all = (files) => `<button class="b g" type="button" data-all='${JSON.stringify(files.map(f).reverse())}' title="Скачивает с последнего файла — в «Загрузках» встанут по порядку">Скачать все (${files.length})</button>`;
-  const card = (o, extra = '', hl = false) => `<figure class="it${hl ? ' hl' : ''}"><a href="${f(o.file)}" target="_blank" rel="noopener" class="pv"><img src="${f(o.file)}" alt="${esc(o.label || '')}" loading="lazy" style="aspect-ratio:${o.w}/${o.h}"></a>
+  const card = (o, extra = '', hl = false) => `<figure class="it${hl ? ' hl' : ''}"><a href="${f(o.file)}" target="_blank" rel="noopener" class="pv" data-view title="Открыть в полном размере"><img src="${f(o.file)}" alt="${esc(o.label || '')}" loading="lazy" style="aspect-ratio:${o.w}/${o.h}"></a>
     <figcaption><span>${esc(o.label || '')}</span>${meta(o)}${extra}${dl(o.file)}</figcaption></figure>`;
   const link = (p) => K.SITE + p;
   const goodsImg = Object.fromEntries(M.goods.map(g => [g.id, g]));
@@ -129,6 +129,13 @@ video{display:block;width:100%;height:auto;background:#000}
 .note{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--border2);color:var(--muted);font-size:14px}
 .note b{color:var(--text)}
 footer{padding:70px 0 60px;color:var(--dim);font-size:13px}
+.pv{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(4,6,12,.95);display:none;flex-direction:column}.lb.on{display:flex}
+.lb-top{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;font-size:13px}.lb-top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
+.lb-st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 12px;position:relative}
+.lb-st img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb .nv{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.lb .lp{left:10px}.lb .ln{right:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;transition:.25s;z-index:50;background:#14a37f;color:#fff;
   padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -210,6 +217,8 @@ ${sec('review', '09', 'Отзывы: ссылка и QR-код', 'Ссылка �
 
 </main>
 <footer><div class="wrap">FutureFlow · набор для Яндекс Бизнеса · собирает <code>deploy/yandex/build.mjs</code>, тексты — <code>deploy/yandex/kit.mjs</code></div></footer>
+<div class="lb" id="lb" role="dialog" aria-label="Просмотр"><div class="lb-top"><span id="lb-n"></span><a class="b" id="lb-dl" download>Скачать</a><button class="b g" type="button" id="lb-x">Закрыть</button></div>
+<div class="lb-st"><button type="button" class="nv lp" id="lb-p" aria-label="Назад">‹</button><img id="lb-i" alt=""><button type="button" class="nv ln" id="lb-nx" aria-label="Вперёд">›</button></div></div>
 <div class="toast" id="toast">Скопировано</div>
 <script>
 (function(){
@@ -234,6 +243,24 @@ ${sec('review', '09', 'Отзывы: ссылка и QR-код', 'Ссылка �
       say('Скачиваю '+list.length+' файлов');
     }
   });
+  // просмотр в полном размере: нажатие на картинку открывает окно, листаются картинки той же группы
+  var lb=document.getElementById('lb'),im=document.getElementById('lb-i'),set=[],k=0;
+  function show(){var u=set[k];im.src=u;document.getElementById('lb-dl').href=u;
+    document.getElementById('lb-n').textContent=(set.length>1?(k+1)+' из '+set.length+' · ':'')+decodeURIComponent(u.split('/').pop());
+    document.getElementById('lb-p').hidden=document.getElementById('lb-nx').hidden=set.length<2}
+  function lbOpen(a){var box=a.closest('.grid')||a.closest('section')||document;
+    set=[].map.call(box.querySelectorAll('a[data-view]'),function(x){return x.getAttribute('href')});
+    k=Math.max(0,set.indexOf(a.getAttribute('href')));show();lb.classList.add('on');document.body.style.overflow='hidden'}
+  function lbClose(){lb.classList.remove('on');im.removeAttribute('src');document.body.style.overflow=''}
+  function go(d){k=(k+d+set.length)%set.length;show()}
+  document.addEventListener('click',function(e){var a=e.target.closest('a[data-view]');
+    if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();lbOpen(a);return}
+    if(e.target.id==='lb-x'||e.target.classList.contains('lb-st'))lbClose();
+    else if(e.target.id==='lb-p')go(-1);else if(e.target.id==='lb-nx')go(1)});
+  document.addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;
+    if(e.key==='Escape')lbClose();else if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1)});
+  var x0=null;lb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  lb.addEventListener('touchend',function(e){if(x0==null)return;var d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>50&&set.length>1)go(d<0?1:-1)},{passive:true});
 })();
 </script>
 </body>

@@ -9,6 +9,8 @@
 //           _materials/docs уходит в CRM; повторный запуск ничего не задваивает, «оплачен» в статусе — оплата в CRM.
 //   node $SK/scripts/crm.js status        — что CRM знает о клиенте: следующий номер, неоплаченные счета, график
 //   node $SK/scripts/crm.js paid КН-004 [ДД.ММ.ГГГГ]                     — отметить оплату счёта
+//   node $SK/scripts/crm.js send КН-004 [again]                          — счёт письмом клиенту с hello@futureflow.ru: только на адреса из
+//        карточки клиента в CRM; уже отправленный повторно уйдёт лишь с again. Сначала sync, чтобы счёт с PDF был в CRM.
 //   node $SK/scripts/crm.js requisites    — реквизиты из _materials/docs/client.json в карточку клиента CRM (префикс — только если его нет)
 //   node $SK/scripts/crm.js schedule <день> <сумма> [ГГГГ-ММ] ["строка услуги"] — цена по графику (с месяца — старая строка закроется)
 //
@@ -243,6 +245,13 @@ async function main() {
     console.log(`${r.number}: ${r.status === 'paid' ? 'оплачен' : r.status}`);
     return;
   }
+  if (cmd === 'send') {
+    const [number, again] = args;
+    if (!number) throw new Error('Номер счёта: crm.js send КН-004 [again]');
+    const r = await api('POST', '/ext/v1/invoices/send', { repo, number, again: again === 'again' });
+    console.log(`${r.number}: отправлен на ${r.sent_to}`);
+    return;
+  }
   if (cmd === 'requisites') {
     const cj = JSON.parse(fs.readFileSync(path.join(DOCS, 'client.json'), 'utf8'));
     const { _comment, prefix, ...fields } = cj;
@@ -256,7 +265,7 @@ async function main() {
     console.log(`График: ${r.schedule.day}-го — ${(r.schedule.kop / 100).toLocaleString('ru-RU')} ₽${r.schedule.starts ? ' с ' + r.schedule.starts : ''}`);
     return;
   }
-  throw new Error('Команды: sync, status, paid, requisites, schedule');
+  throw new Error('Команды: sync, status, paid, send, requisites, schedule');
 }
 
 main().catch((e) => { console.error('CRM: ' + e.message); process.exitCode = 1; });

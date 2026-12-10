@@ -268,7 +268,7 @@ alfabeauty---cosmetic (01.11.2026) и zvipadel.ru (11.11.2026, образец �
 | `scripts/docx-pdf.sh` | DOCX → PDF через LibreOffice без сжатия картинок + проверка логотипа (счёт, договор, акт) |
 | `scripts/check-pdf-logo.py` | Логотип в готовом PDF: исходные 1418×304 px, цвет #3c8ad8, 24,6×5,3 мм — у ЛЮБОГО PDF |
 | `yandex/` | Образец генератора набора для Яндекс Бизнеса (Часть 4): `build.mjs`, `page.mjs`, `kit.mjs` (пример FutureFlow), `qr.py`, README |
-| `scripts/crm.js` | Связь проекта с FutureFlow CRM (crm.futureflow.ru): `sync` — в обе стороны (документы, файлы, оплаты); `status`, `paid`, `requisites`, `schedule`. Ключ — `FUTUREFLOW_CRM_API_KEY` |
+| `scripts/crm.js` | Связь проекта с FutureFlow CRM (crm.futureflow.ru): `sync` — в обе стороны (документы, файлы, оплаты); `status`, `paid`, `send` (счёт письмом клиенту), `requisites`, `schedule`. Ключ — `FUTUREFLOW_CRM_API_KEY` |
 
 Скилл лежит в `~/.claude/skills/repo-notes/` (ставит скрипт окружения) или в
 `.claude/skills/repo-notes/` репозитория; ниже `$SK` — эта папка.
@@ -420,6 +420,9 @@ cd _materials/docs && npm i && pip install qrcode opencv-python-headless numpy
    <ГГГГ-ММ с какого месяца> "<строка услуги>"`; реквизиты клиента → `crm.js requisites` (из `client.json`).
    Клиент ищется в CRM по полю «Репозиторий» = этот репо; нет такого — сказать владельцу. Оплаты владелец отмечает и
    прямо в CRM: прежде чем писать «не оплачен», сверься с `crm.js status`.
+   **Отправить счёт клиенту письмом** (только по просьбе владельца): `crm.js send <номер>` — уходит с hello@futureflow.ru
+   на адреса из карточки клиента в CRM (адреса нет — спросить у владельца, вписать `PATCH /ext/v1/client` полем `emails`);
+   повторно — `crm.js send <номер> again`. Владельцу приходит уведомление в Telegram.
 
 Обязательные элементы счёта (есть в генераторе): шапка банка, номер и дата словами, Поставщик и
 Покупатель, основание (договор; допсоглашение — если действует), таблица, «Итого», «Без НДС»,

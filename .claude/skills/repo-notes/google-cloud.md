@@ -8,7 +8,8 @@
    Окно «Essential Contacts» — почта этого же аккаунта или «Remind me later».
 2. Проект: console.cloud.google.com/projectcreate — имя по клиенту, Project ID и «No organization» не менять.
    «Start free» не нажимать, банковскую карту не привязывать: без неё платные ресурсы не создать.
-3. Сервисный аккаунт: «IAM & Admin» → «Service Accounts» → Create, имя `claude`, роль **Owner** (полные права только
+3. Сервисный аккаунт: «IAM & Admin» → «Service Accounts» → Create, имя — как у проекта
+   (`city-group`; не `claude` — решение Adrian 23.12.2026), роль **Owner** (полные права только
    внутри этого проекта; к почте и диску доступа не даёт). Аккаунт уже есть без роли — «IAM» → Grant access.
 4. Ключ: сервисный аккаунт → Keys → Add key → JSON. Содержимое файла — в переменную `<ПРОЕКТ>_GOOGLE_SA_JSON`.
 5. Только если нужны карточки в Картах: OAuth consent screen (External, статус **In production** — в «Testing» токен живёт

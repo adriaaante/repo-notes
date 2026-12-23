@@ -11,18 +11,20 @@
 3. Сервисный аккаунт: «IAM & Admin» → «Service Accounts» → Create, имя — как у проекта
    (`city-group`; не `claude` — решение Adrian 23.12.2026), роль **Owner** (полные права только
    внутри этого проекта; к почте и диску доступа не даёт). Аккаунт уже есть без роли — «IAM» → Grant access.
-4. Ключ: сервисный аккаунт → Keys → Add key → JSON. Содержимое файла — в переменную `<ПРОЕКТ>_GOOGLE_SA_JSON`.
+4. Ключ: сервисный аккаунт → Keys → Add key → JSON. В переменную `<ПРОЕКТ>_GOOGLE_SA_JSON` —
+   base64 одной строкой (без кавычек и переносов); владелец приложил файл в сессию — сделать строку файлом и отдать через
+   SendUserFile, в чат не печатать. Скрипты читают и base64, и обычный JSON. Приложенный ключ работает сразу, без новой сессии.
 5. Только если нужны карточки в Картах: OAuth consent screen (External, статус **In production** — в «Testing» токен живёт
    7 дней) → Credentials → OAuth client ID → Desktop app → `<ПРОЕКТ>_GOOGLE_OAUTH_CLIENT_ID` и `…_CLIENT_SECRET`.
    Затем один раз открыть ссылку от сессии и нажать «Разрешить»; refresh-токен — в `<ПРОЕКТ>_GOOGLE_OAUTH_REFRESH_TOKEN`.
 Переменные видны только в новой сессии.
 
 ## Что дальше делает сессия сама (ключ сервисного аккаунта)
-- Включает API: `POST serviceusage.googleapis.com/v1/projects/<id>/services/<api>:enable` **[гипотеза]** (Service Usage API
-  сам мог быть выключен — тогда владельцу одна ссылка «Enable»).
+- Включает API: `POST serviceusage.googleapis.com/v1/projects/<id>/services/<api>:enable` (роль Owner,
+  область cloud-platform; проверено 23.12.2026 — Service Usage API в новом проекте уже включён).
 - Search Console: Site Verification API `token` (DNS_TXT) → TXT-запись в зоне домена → `webResource.insert` →
-  Search Console API `sites.add` (`sc-domain:<домен>`) → `sitemaps.submit` **[гипотеза]**. Почту клиента добавить вторым
-  владельцем, чтобы сайт был виден и в его кабинете. TXT-запись не удалять.
+  Search Console API `sites.add` (`sc-domain:<домен>`) → `sitemaps.submit` (проверено 23.12.2026, ~2 мин целиком). Почту клиента добавить вторым
+  владельцем (`webResource` PUT, `owners`), чтобы сайт был виден и в его кабинете. TXT-запись не удалять.
 - Новые ключи и сервисные аккаунты — через IAM API; старый ключ после замены удалить.
 
 ## Карточки в Google Картах (Business Profile)
